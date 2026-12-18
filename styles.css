@@ -120,7 +120,7 @@ body {
   width: 100%;
   max-width: 34rem;
   margin: 0 auto;
-  padding: max(18px, env(safe-area-inset-top)) var(--gutter) max(28px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) var(--gutter) max(28px, env(safe-area-inset-bottom));
 }
 
 /* ---------- Board plate ---------- */
@@ -130,7 +130,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid #24272b;
 }
 
@@ -350,7 +350,7 @@ h1 {
 
 /* ---------- Compose ---------- */
 
-.compose { margin-top: 14px; }
+.compose { margin-top: 12px; }
 
 .remark label {
   display: block;
@@ -402,7 +402,7 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 }
 
 .confirm {
-  margin-top: 14px;
+  margin-top: 12px;
   border: 0;
   background: var(--ink);
   color: var(--ground);
@@ -435,7 +435,7 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 [data-state="sending"] .confirm:disabled { background: #3a3420; color: var(--ink); cursor: progress; }
 
 .hint {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   min-height: 1.5em;
   font-size: 0.9375rem;
   color: var(--paper-soft);
@@ -527,6 +527,7 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 @media (min-width: 720px) {
   .page { padding-top: 40px; max-width: 42rem; }
+  .flaps.status { max-width: 20rem; }
   .intro { padding: 40px 0 28px; }
   .board { padding: 16px 18px 6px; }
   .flight { padding: 14px 8px; margin: 0 -8px; }
@@ -547,7 +548,6 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   h1 { font-size: clamp(4rem, 6.4vw, 5.75rem); }
   .lead { margin-top: 20px; font-size: 1.1875rem; }
   .board { grid-column: 2; grid-row: 1 / span 2; }
-  .flaps.status { max-width: 15rem; }
   .compose, .outcome { grid-column: 1; grid-row: 2; margin-top: 36px; }
   .foot { margin-top: 56px; }
 }
