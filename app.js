@@ -165,7 +165,7 @@
      ------------------------------------------------------------------ */
   var dateFlaps = flights.map(function (f) { return f.querySelector('.date'); });
   var statusFlaps = flights.map(function (f) { return f.querySelector('.status'); });
-  var dateTexts = dateFlaps.map(function (node) { return build(node, REDUCED ? null : ''); });
+  var dateTexts = dateFlaps.map(function (node) { return build(node, REDUCED ? null : '??.??-??.??'); });
   statusFlaps.forEach(function (node) { build(node); });
 
   var clock = document.querySelector('.clock');
@@ -193,7 +193,7 @@
   function setHint(short) {
     hint.classList.remove('is-nudged');
     hint.textContent = '';
-    if (!short) { hint.textContent = 'Najprv ťukni na jeden z letov.'; return; }
+    if (!short) { hint.textContent = 'Najprv zvoľ jeden z letov.'; return; }
     hint.appendChild(document.createTextNode('Vybraný let: '));
     var s = document.createElement('strong');
     s.textContent = short;
@@ -286,7 +286,7 @@
     if (state() === 'sending') return;
     if (idx < 0) {
       // No flight picked yet: point at the board instead of doing nothing.
-      hint.textContent = 'Najprv ťukni na jeden zo štyroch letov vyššie.';
+      hint.textContent = 'Najprv zvoľ jeden zo štyroch letov na tabuli.';
       hint.classList.add('is-nudged');
       radios[0].focus({ preventScroll: true });
       flights[0].closest('.board').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
@@ -403,7 +403,7 @@
     setState('sent');
   } else {
     dateFlaps.forEach(function (node, row) {
-      show(node, dateTexts[row], { base: 180 + row * 150, stagger: 28, min: 3, max: 7 });
+      show(node, dateTexts[row], { base: 650 + row * 150, stagger: 28, min: 3, max: 6 });
     });
     var pre = checkedIndex(); // browsers may restore a checked radio on reload
     if (pre > -1) pick(pre, false);
