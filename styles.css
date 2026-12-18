@@ -443,7 +443,9 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 }
 
 .hint strong { color: var(--paper); font-weight: 600; }
-.hint a { color: var(--paper); text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.unsure { display: none; }
+[data-uncertain] .unsure { display: block; }
+.unsure a, .hint a { color: var(--paper); text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* ---------- Outcomes ---------- */
 

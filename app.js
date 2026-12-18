@@ -23,6 +23,7 @@
   var chosenDate = document.querySelector('[data-chosen-date]');
   var chosenDetail = document.querySelector('[data-chosen-detail]');
   var mailLink = document.getElementById('fallback-mail');
+  var sureMail = document.getElementById('sure-mail');
   var errorText = document.getElementById('error-text');
   var retryBtn = document.getElementById('retry');
   var changeBtn = document.getElementById('change');
@@ -305,7 +306,8 @@
     var odkaz = (note.value || '').trim();
 
     showChosen(idx);
-    mailLink.href = buildMailto(termin, odkaz);
+    mailLink.href = sureMail.href = buildMailto(termin, odkaz);
+    root.removeAttribute('data-uncertain');
     setState('sending');
     sendBtn.disabled = true;
     lockRadios(true);
@@ -344,7 +346,7 @@
       body: JSON.stringify(payload),
       signal: controller ? controller.signal : undefined
     })
-      .then(function (res) { return res.json().catch(function () { return {}; }); })
+      .then(function (res) { return res.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { message: 'HTTP ' + res.status }; } }); })
       .then(function (data) {
         var ok = data && (data.success === true || data.success === 'true');
         if (!ok) throw new Error((data && data.message) || 'Neznáma chyba');
@@ -366,6 +368,21 @@
         clearTimeout(slowTimer);
         setHint(r.getAttribute('data-short'));
         stopSpin(statusFlaps[idx]);
+
+        // The mail service often delivers even when its reply is lost or broken
+        // (slow server, phone screen locked mid-request). After a long wait,
+        // assume it went through and offer the e-mail as a way to be sure.
+        var activation = /activ/i.test((err && err.message) || '');
+        if (!activation && Date.now() - started > 8000) {
+          save({ value: r.value, termin: termin, odkaz: odkaz, at: Date.now(), uncertain: true });
+          root.setAttribute('data-uncertain', '');
+          show(statusFlaps[idx], 'ODBAVENÉ', { stagger: 45, min: 1, max: 3 });
+          clearOthers(idx);
+          setState('sent');
+          reveal(doneHeading);
+          return;
+        }
+
         show(statusFlaps[idx], 'CHYBA', { stagger: 45, min: 1, max: 3 });
         errorText.textContent = err && err.name === 'AbortError'
           ? 'Spojenie trvalo príliš dlho.'
@@ -385,6 +402,7 @@
   changeBtn.addEventListener('click', function () {
     var idx = checkedIndex();
     clearSaved();
+    root.removeAttribute('data-uncertain');
     lockRadios(false);
     setState('choose');
     sendBtn.disabled = false;
@@ -414,6 +432,8 @@
     root.setAttribute('data-picked', saved.value);
     note.value = saved.odkaz || '';
     showChosen(savedIdx);
+    sureMail.href = mailLink.href = buildMailto(saved.termin || radios[savedIdx].getAttribute('data-label'), saved.odkaz || '');
+    if (saved.uncertain) root.setAttribute('data-uncertain', '');
     setHint(radios[savedIdx].getAttribute('data-short'));
     show(dateFlaps[savedIdx], dateTexts[savedIdx], { base: 150, stagger: 30, min: 3, max: 6 });
     show(statusFlaps[savedIdx], 'ODBAVENÉ', { base: 500, stagger: 40, min: 2, max: 4 });
