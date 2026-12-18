@@ -24,7 +24,7 @@
   <form id="ticket-form" class="form" novalidate>
     <section class="intro">
       <h1>Jiří, letíme do&nbsp;Londýna.</h1>
-      <p class="lead">Letenky sú tvoj vianočný darček. Termín vyberáš ty: zvoľ jeden z letov a potvrď ho.</p>
+      <p class="lead">Letenky sú tvoj vianočný darček. Termín vyberáš ty: zvoľ jeden z letov a pošli mi rezerváciu.</p>
     </section>
 
     <fieldset class="board">
@@ -73,29 +73,33 @@
         <label for="note">Odkaz pre mňa <span>(nepovinné)</span></label>
         <textarea id="note" name="odkaz" rows="1" maxlength="600" placeholder="Sem môžeš napísať čokoľvek."></textarea>
       </div>
-      <input class="honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button id="send" class="confirm" type="submit" aria-describedby="hint">
-        <span class="when-idle">Potvrdiť termín</span>
-        <span class="when-busy">Odosielam…</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.8 6.6 8.2 6.3 8.2-6.3"/></svg>
+        <span>Poslať rezerváciu</span>
       </button>
       <p class="hint" id="hint" aria-live="polite">Najprv zvoľ jeden z letov.</p>
     </div>
+
+    <section class="outcome mailing" aria-live="polite">
+      <h2>Posledný krok.</h2>
+      <p>V e-maile máš pripravenú rezerváciu na tento termín. Stačí ju odoslať.</p>
+      <p class="receipt"><span class="receipt-date" data-chosen-date></span><span class="receipt-detail" data-chosen-detail></span></p>
+      <div class="actions">
+        <button id="sent-done" class="confirm" type="button">Hotovo, e-mail je odoslaný</button>
+        <a id="mail-again" class="outline" href="#">Otvoriť e-mail znova</a>
+      </div>
+      <div class="manual">
+        <p>Neotvoril sa e-mail? Pošli mi rezerváciu na adresu <strong id="mail-to"></strong>.</p>
+        <button id="copy" class="textbtn" type="button">Skopírovať text rezervácie</button>
+      </div>
+      <button class="textbtn change" type="button">Zmeniť termín</button>
+    </section>
 
     <section class="outcome done" aria-live="polite">
       <h2>Odbavené.</h2>
       <p class="receipt"><span class="receipt-date" data-chosen-date></span><span class="receipt-detail" data-chosen-detail></span></p>
       <p>Termín mám zapísaný a letenky kúpim presne naň. Šťastnú cestu a veselé Vianoce.</p>
-      <p class="unsure">Spojenie bolo pomalé. Ak chceš mať istotu, <a id="sure-mail" href="#">pošli mi voľbu aj e-mailom</a>.</p>
-      <button id="change" class="textbtn" type="button">Zmeniť termín</button>
-    </section>
-
-    <section class="outcome fail" role="alert">
-      <h2>Toto neodletelo.</h2>
-      <p><span id="error-text">Automatické odoslanie nevyšlo.</span> Skús to znova, alebo mi voľbu pošli e-mailom: správa sa vyplní sama, stačí ju odoslať.</p>
-      <div class="actions">
-        <button id="retry" class="confirm" type="button">Skúsiť znova</button>
-        <a id="fallback-mail" class="outline" href="#">Poslať e-mailom</a>
-      </div>
+      <button class="textbtn change" type="button">Zmeniť termín</button>
     </section>
   </form>
 

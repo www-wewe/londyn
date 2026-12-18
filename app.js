@@ -2,11 +2,10 @@
   'use strict';
 
   /* ------------------------------------------------------------------
-     Delivery settings
+     Delivery: Jiří sends the reservation himself from his own e-mail app.
      ------------------------------------------------------------------ */
   var TO = ['lenkova.veronika99', 'gmail.com'].join('@');
-  var ENDPOINT = 'https://formsubmit.co/ajax/' + TO;
-  var STORE_KEY = 'londyn-termin-v1';
+  var STORE_KEY = 'londyn-termin-v2';
   var TEST = /[?&]test\b/.test(location.search);
 
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -17,18 +16,17 @@
   var form = document.getElementById('ticket-form');
   var flights = Array.prototype.slice.call(form.querySelectorAll('.flight'));
   var radios = flights.map(function (f) { return f.querySelector('input[name="termin"]'); });
-  var sendBtn = document.getElementById('send');
   var note = document.getElementById('note');
   var hint = document.getElementById('hint');
-  var chosenDate = document.querySelector('[data-chosen-date]');
-  var chosenDetail = document.querySelector('[data-chosen-detail]');
-  var mailLink = document.getElementById('fallback-mail');
-  var sureMail = document.getElementById('sure-mail');
-  var errorText = document.getElementById('error-text');
-  var retryBtn = document.getElementById('retry');
-  var changeBtn = document.getElementById('change');
+  var chosenDates = Array.prototype.slice.call(document.querySelectorAll('[data-chosen-date]'));
+  var chosenDetails = Array.prototype.slice.call(document.querySelectorAll('[data-chosen-detail]'));
+  var mailAgain = document.getElementById('mail-again');
+  var mailTo = document.getElementById('mail-to');
+  var copyBtn = document.getElementById('copy');
+  var doneBtn = document.getElementById('sent-done');
+  var changeBtns = Array.prototype.slice.call(document.querySelectorAll('.change'));
+  var mailingHeading = document.querySelector('.mailing h2');
   var doneHeading = document.querySelector('.done h2');
-  var failHeading = document.querySelector('.fail h2');
 
   /* ------------------------------------------------------------------
      Split-flap engine
@@ -180,8 +178,9 @@
     if (clock._text !== now()) show(clock, now(), { min: 0, max: 0, stagger: 0 });
   }, 1000);
 
+
   /* ------------------------------------------------------------------
-     State
+     State: choose -> mailing (e-mail app opened) -> done
      ------------------------------------------------------------------ */
   function setState(s) { root.setAttribute('data-state', s); }
   function state() { return root.getAttribute('data-state'); }
@@ -199,12 +198,12 @@
     var s = document.createElement('strong');
     s.textContent = short;
     hint.appendChild(s);
-    hint.appendChild(document.createTextNode(' Teraz ho potvrď.'));
+    hint.appendChild(document.createTextNode(' Otvorí sa ti e-mail, stačí ho odoslať.'));
   }
 
   function showChosen(idx) {
-    chosenDate.textContent = radios[idx].getAttribute('data-date');
-    chosenDetail.textContent = radios[idx].getAttribute('data-detail');
+    chosenDates.forEach(function (n) { n.textContent = radios[idx].getAttribute('data-date'); });
+    chosenDetails.forEach(function (n) { n.textContent = radios[idx].getAttribute('data-detail'); });
   }
 
   function lockRadios(locked) {
@@ -244,6 +243,37 @@
   }
 
   /* ------------------------------------------------------------------
+     The reservation e-mail
+     ------------------------------------------------------------------ */
+  function message(idx) {
+    var r = radios[idx];
+    var odkaz = (note.value || '').trim();
+    var subject = (TEST ? '[TEST] ' : '') + 'Londýn: rezervácia termínu ' + r.getAttribute('data-short');
+    var body = 'Ahoj,\n\nvyberám si let do Londýna v termíne:\n' + r.getAttribute('data-label') + '\n' +
+      (odkaz ? '\n' + odkaz + '\n' : '') + '\nJiří';
+    return { subject: subject, body: body };
+  }
+
+  function mailto(idx) {
+    var m = message(idx);
+    return 'mailto:' + TO + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy') ? resolve() : reject(); } catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  /* ------------------------------------------------------------------
      Persistence
      ------------------------------------------------------------------ */
   function save(data) {
@@ -255,12 +285,6 @@
   }
   function clearSaved() {
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-  }
-
-  function buildMailto(termin, odkaz) {
-    var subject = 'Londýn: zvolený termín ' + termin;
-    var body = 'Termín: ' + termin + (odkaz ? '\n\nOdkaz: ' + odkaz : '');
-    return 'mailto:' + TO + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }
 
   function reveal(heading) {
@@ -276,7 +300,7 @@
      Events
      ------------------------------------------------------------------ */
   form.addEventListener('change', function (e) {
-    if (e.target && e.target.name === 'termin' && state() !== 'sent' && state() !== 'sending') {
+    if (e.target && e.target.name === 'termin' && state() === 'choose') {
       pick(radios.indexOf(e.target), true);
     }
   });
@@ -284,7 +308,6 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var idx = checkedIndex();
-    if (state() === 'sending') return;
     if (idx < 0) {
       // No flight picked yet: point at the board instead of doing nothing.
       hint.textContent = 'Najprv zvoľ jeden zo štyroch letov na tabuli.';
@@ -298,125 +321,60 @@
       });
       return;
     }
-    var honey = form.querySelector('input[name="_honey"]');
-    if (honey && honey.value) return;
 
-    var r = radios[idx];
-    var termin = r.getAttribute('data-label');
-    var odkaz = (note.value || '').trim();
-
+    var href = mailto(idx);
+    mailAgain.href = href;
     showChosen(idx);
-    mailLink.href = sureMail.href = buildMailto(termin, odkaz);
-    root.removeAttribute('data-uncertain');
-    setState('sending');
-    sendBtn.disabled = true;
     lockRadios(true);
-    spin(statusFlaps[idx]);
-
-    var payload = {
-      'Termín': termin,
-      'Odkaz': odkaz || '(bez odkazu)',
-      'Odoslané': new Date().toLocaleString('sk-SK'),
-      _subject: (TEST ? '[TEST] ' : '') + 'Londýn: zvolený termín ' + termin,
-      _template: 'table',
-      _captcha: 'false'
-    };
-
-    // The mail service can take 30–40 s to answer; wait generously and say so.
-    var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, 180000);
-    var started = Date.now();
-    hint.classList.remove('is-nudged');
-    hint.textContent = 'Odosielam tvoju voľbu…';
-    var slowTimer = setTimeout(function () {
-      hint.textContent = 'Ešte chvíľku, spojenie je pomalé. Môže to trvať aj minútu, nezatváraj stránku.';
-      slowTimer = setTimeout(function () {
-        hint.textContent = 'Stále odosielam. Ak sa ti nechce čakať, ';
-        var a = document.createElement('a');
-        a.href = mailLink.href;
-        a.textContent = 'pošli mi voľbu e-mailom';
-        hint.appendChild(a);
-        hint.appendChild(document.createTextNode('.'));
-      }, 25000);
-    }, 5000);
-
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller ? controller.signal : undefined
-    })
-      .then(function (res) { return res.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { message: 'HTTP ' + res.status }; } }); })
-      .then(function (data) {
-        var ok = data && (data.success === true || data.success === 'true');
-        if (!ok) throw new Error((data && data.message) || 'Neznáma chyba');
-        // Let the flaps spin long enough to read as "processing".
-        return wait(Math.max(0, 900 - (Date.now() - started)));
-      })
-      .then(function () {
-        clearTimeout(timer);
-        clearTimeout(slowTimer);
-        save({ value: r.value, termin: termin, odkaz: odkaz, at: Date.now() });
-        stopSpin(statusFlaps[idx]);
-        show(statusFlaps[idx], 'ODBAVENÉ', { stagger: 45, min: 1, max: 3 });
-        clearOthers(idx);
-        setState('sent');
-        reveal(doneHeading);
-      })
-      .catch(function (err) {
-        clearTimeout(timer);
-        clearTimeout(slowTimer);
-        setHint(r.getAttribute('data-short'));
-        stopSpin(statusFlaps[idx]);
-
-        // The mail service often delivers even when its reply is lost or broken
-        // (slow server, phone screen locked mid-request). After a long wait,
-        // assume it went through and offer the e-mail as a way to be sure.
-        var activation = /activ/i.test((err && err.message) || '');
-        if (!activation && Date.now() - started > 8000) {
-          save({ value: r.value, termin: termin, odkaz: odkaz, at: Date.now(), uncertain: true });
-          root.setAttribute('data-uncertain', '');
-          show(statusFlaps[idx], 'ODBAVENÉ', { stagger: 45, min: 1, max: 3 });
-          clearOthers(idx);
-          setState('sent');
-          reveal(doneHeading);
-          return;
-        }
-
-        show(statusFlaps[idx], 'CHYBA', { stagger: 45, min: 1, max: 3 });
-        errorText.textContent = err && err.name === 'AbortError'
-          ? 'Spojenie trvalo príliš dlho.'
-          : 'Automatické odoslanie nevyšlo.';
-        lockRadios(false);
-        sendBtn.disabled = false;
-        setState('error');
-        reveal(failHeading);
-      });
+    show(statusFlaps[idx], 'E-MAIL', { stagger: 45, min: 1, max: 3 });
+    setState('mailing');
+    // Opening the mail app is the user's own click, so it is allowed here.
+    window.location.href = href;
+    setTimeout(function () { reveal(mailingHeading); }, 400);
   });
 
-  retryBtn.addEventListener('click', function () {
-    if (typeof form.requestSubmit === 'function') form.requestSubmit();
-    else form.dispatchEvent(new Event('submit', { cancelable: true }));
-  });
-
-  changeBtn.addEventListener('click', function () {
+  doneBtn.addEventListener('click', function () {
     var idx = checkedIndex();
-    clearSaved();
-    root.removeAttribute('data-uncertain');
-    lockRadios(false);
-    setState('choose');
-    sendBtn.disabled = false;
-    if (idx > -1) {
-      setHint(radios[idx].getAttribute('data-short'));
-      restoreOthers(idx);
-      show(statusFlaps[idx], 'NÁSTUP', { stagger: 40, min: 1, max: 3 });
-      radios[idx].focus();
-    }
+    if (idx < 0) return;
+    save({ value: radios[idx].value, odkaz: note.value || '', at: Date.now() });
+    show(statusFlaps[idx], 'ODBAVENÉ', { stagger: 45, min: 1, max: 3 });
+    clearOthers(idx);
+    setState('done');
+    reveal(doneHeading);
+  });
+
+  copyBtn.addEventListener('click', function () {
+    var idx = checkedIndex();
+    if (idx < 0) return;
+    var m = message(idx);
+    copyText('Komu: ' + TO + '\nPredmet: ' + m.subject + '\n\n' + m.body).then(function () {
+      copyBtn.textContent = 'Skopírované, vlož ho do e-mailu';
+    }, function () {
+      copyBtn.textContent = 'Kopírovanie nevyšlo, prepíš termín ručne';
+    });
+  });
+
+  changeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var idx = checkedIndex();
+      var wasDone = state() === 'done';
+      clearSaved();
+      lockRadios(false);
+      setState('choose');
+      copyBtn.textContent = 'Skopírovať text rezervácie';
+      if (idx > -1) {
+        setHint(radios[idx].getAttribute('data-short'));
+        if (wasDone) restoreOthers(idx);
+        show(statusFlaps[idx], 'NÁSTUP', { stagger: 40, min: 1, max: 3 });
+        radios[idx].focus();
+      }
+    });
   });
 
   /* ------------------------------------------------------------------
      First paint: the board fills in, or restores an earlier answer.
      ------------------------------------------------------------------ */
+  mailTo.textContent = TO;
   if (TEST) root.setAttribute('data-test', '');
 
   var saved = TEST ? null : load();
@@ -432,13 +390,12 @@
     root.setAttribute('data-picked', saved.value);
     note.value = saved.odkaz || '';
     showChosen(savedIdx);
-    sureMail.href = mailLink.href = buildMailto(saved.termin || radios[savedIdx].getAttribute('data-label'), saved.odkaz || '');
-    if (saved.uncertain) root.setAttribute('data-uncertain', '');
+    mailAgain.href = mailto(savedIdx);
     setHint(radios[savedIdx].getAttribute('data-short'));
     show(dateFlaps[savedIdx], dateTexts[savedIdx], { base: 150, stagger: 30, min: 3, max: 6 });
     show(statusFlaps[savedIdx], 'ODBAVENÉ', { base: 500, stagger: 40, min: 2, max: 4 });
     lockRadios(true);
-    setState('sent');
+    setState('done');
   } else {
     dateFlaps.forEach(function (node, row) {
       show(node, dateTexts[row], { base: 650 + row * 150, stagger: 28, min: 3, max: 6 });

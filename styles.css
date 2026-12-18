@@ -342,11 +342,13 @@ h1 {
 
 .flight.is-on .days { color: var(--paper); }
 
-/* Sent: the other flights clear from the board. */
-[data-state="sent"] .flight:not(.is-on) { cursor: default; }
-[data-state="sent"] .flight:not(.is-on) .days,
-[data-state="sending"] .flight:not(.is-on) .days { opacity: 0.35; }
-[data-state="sent"] .flight:not(.is-on):hover { background: none; }
+/* Mailing and done: the board is locked; once done the other flights clear. */
+[data-state="mailing"] .flight:not(.is-on),
+[data-state="done"] .flight:not(.is-on) { cursor: default; }
+[data-state="mailing"] .flight:not(.is-on) .days,
+[data-state="done"] .flight:not(.is-on) .days { opacity: 0.35; }
+[data-state="mailing"] .flight:not(.is-on):hover,
+[data-state="done"] .flight:not(.is-on):hover { background: none; }
 
 /* ---------- Compose ---------- */
 
@@ -383,7 +385,6 @@ textarea::placeholder { color: var(--paper-faint); opacity: 1; }
 textarea:focus { border-color: var(--ink); outline: none; }
 textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 .confirm, .outline {
   display: flex;
@@ -429,10 +430,17 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .hint.is-nudged { color: var(--ink); }
 
-.when-busy { display: none; }
-[data-state="sending"] .when-idle { display: none; }
-[data-state="sending"] .when-busy { display: inline; }
-[data-state="sending"] .confirm:disabled { background: #3a3420; color: var(--ink); cursor: progress; }
+.confirm .icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.45em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 
 .hint {
   margin: 6px 0 0;
@@ -443,19 +451,17 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 }
 
 .hint strong { color: var(--paper); font-weight: 600; }
-.unsure { display: none; }
-[data-uncertain] .unsure { display: block; }
-.unsure a, .hint a { color: var(--paper); text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.hint a { color: var(--paper); text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* ---------- Outcomes ---------- */
 
 .outcome { display: none; margin-top: 26px; }
 
-[data-state="sent"] .compose,
-[data-state="error"] .compose { display: none; }
+[data-state="mailing"] .compose,
+[data-state="done"] .compose { display: none; }
 
-[data-state="sent"] .done,
-[data-state="error"] .fail { display: block; }
+[data-state="mailing"] .mailing,
+[data-state="done"] .done { display: block; }
 
 .outcome h2 {
   margin: 0 0 10px;
@@ -463,8 +469,6 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-
-.fail h2 { color: var(--paper); }
 
 .outcome p { margin: 0 0 8px; color: var(--paper-soft); max-width: 36ch; }
 .outcome strong { color: var(--paper); font-weight: 600; }
@@ -504,6 +508,12 @@ textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .actions { display: grid; gap: 12px; margin-top: 18px; }
 .actions .confirm { margin-top: 0; }
+.actions .confirm, .actions .outline { font-size: 1.25rem; letter-spacing: 0.06em; }
+
+.manual { margin-top: 22px; padding-top: 16px; border-top: 1px solid #24272b; }
+.manual p { margin: 0; }
+.manual strong { overflow-wrap: anywhere; }
+.manual .textbtn { margin-top: 6px; }
 
 .outline {
   border: 2px solid var(--paper);
