@@ -322,12 +322,20 @@
 
     // The mail service can take 30–40 s to answer; wait generously and say so.
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, 120000);
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 180000);
     var started = Date.now();
     hint.classList.remove('is-nudged');
     hint.textContent = 'Odosielam tvoju voľbu…';
     var slowTimer = setTimeout(function () {
       hint.textContent = 'Ešte chvíľku, spojenie je pomalé. Môže to trvať aj minútu, nezatváraj stránku.';
+      slowTimer = setTimeout(function () {
+        hint.textContent = 'Stále odosielam. Ak sa ti nechce čakať, ';
+        var a = document.createElement('a');
+        a.href = mailLink.href;
+        a.textContent = 'pošli mi voľbu e-mailom';
+        hint.appendChild(a);
+        hint.appendChild(document.createTextNode('.'));
+      }, 25000);
     }, 5000);
 
     fetch(ENDPOINT, {
