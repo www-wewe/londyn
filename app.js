@@ -320,9 +320,15 @@
       _captcha: 'false'
     };
 
+    // The mail service can take 30–40 s to answer; wait generously and say so.
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, 20000);
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 120000);
     var started = Date.now();
+    hint.classList.remove('is-nudged');
+    hint.textContent = 'Odosielam tvoju voľbu…';
+    var slowTimer = setTimeout(function () {
+      hint.textContent = 'Ešte chvíľku, spojenie je pomalé. Môže to trvať aj minútu, nezatváraj stránku.';
+    }, 5000);
 
     fetch(ENDPOINT, {
       method: 'POST',
@@ -339,6 +345,7 @@
       })
       .then(function () {
         clearTimeout(timer);
+        clearTimeout(slowTimer);
         save({ value: r.value, termin: termin, odkaz: odkaz, at: Date.now() });
         stopSpin(statusFlaps[idx]);
         show(statusFlaps[idx], 'ODBAVENÉ', { stagger: 45, min: 1, max: 3 });
@@ -348,6 +355,8 @@
       })
       .catch(function (err) {
         clearTimeout(timer);
+        clearTimeout(slowTimer);
+        setHint(r.getAttribute('data-short'));
         stopSpin(statusFlaps[idx]);
         show(statusFlaps[idx], 'CHYBA', { stagger: 45, min: 1, max: 3 });
         errorText.textContent = err && err.name === 'AbortError'
@@ -372,6 +381,7 @@
     setState('choose');
     sendBtn.disabled = false;
     if (idx > -1) {
+      setHint(radios[idx].getAttribute('data-short'));
       restoreOthers(idx);
       show(statusFlaps[idx], 'NÁSTUP', { stagger: 40, min: 1, max: 3 });
       radios[idx].focus();
